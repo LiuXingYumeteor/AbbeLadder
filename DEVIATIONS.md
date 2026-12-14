@@ -54,13 +54,29 @@ Measured, n₂ = 2.45, analytic R = 0.17664:
 | VSWR, periodic-y plane wave (sy=2) | 0.21808 | 23% |
 | vacuum-reference subtraction | 0.07771 | 56% |
 | flux ratio `1 − F_with/F_vac` | 0.26403 | 49% |
+| pulsed source, half-space, time-gated | **0.22033** (until 30/40, res 50 and 100) | 24.7% |
+| pulsed source, slab + vacuum gap, gate before the back echo | 0.19622 (until 24) | 11.1% |
 
 The reference method is fully converged (two resolutions differ by 0.0005) yet biased;
-all tested variants are biased in the same direction (too much reflection). Suspects:
-beam divergence from the finite source being read as reflection, and the dielectric
-extending into the PML.
+all variants are biased in the same direction (too much reflection). A refractive-index
+sweep (n = 1.0, 1.5, 2.0, 2.45, 3.0) is **non-monotonic**, so the block is not behaving
+as a half-space in this geometry.
 
-Status: **unresolved**.
+Two additional facts from the diagnostics:
+
+- The wavelength inside the dielectric measures `k = 7.552` vs the ideal `7.697`
+  (n_eff = 2.404, 1.9% low) — normal numerical dispersion, which moves the *discrete*
+  Fresnel value to ≈0.170, still below every measurement above.
+- Energy budget: VSWR gives r = 0.467 and the flux ratio gives T = 0.736; together they
+  leave ≈5% of the power unaccounted for, which means the field is not a two-wave
+  superposition. Any estimator built on that assumption will be biased.
+
+Status: **unresolved** — the measurement must be rebuilt, not tuned.
+
+### D3. Confirmed on a second, independent machine
+
+The same checks fail the same way on another machine (user report). This rules out this
+environment as the cause: the reference build manual's acceptance code is defective.
 
 ## Rule
 
