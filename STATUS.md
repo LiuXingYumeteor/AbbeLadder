@@ -18,32 +18,31 @@ changes; keep `DEVIATIONS.md` for *why* a number differs from the reference manu
 |---|---|---|
 | `units` | pass | λ = 2.0131 (0.65% error) |
 | `grating_k` | pass | k₁/k₀ = 0.667, ratio = 2.99 |
-| `fresnel` | **fail** | R = 0.2006 (res 50) / 0.2011 (res 100) vs 0.17664 |
-| `evanescent_decay` | **fail** | source sits inside the x-PML; α has the wrong sign |
-| `convergence` | **fail** | inherits the `fresnel` bias (ΔR = 0.0005, bias 13.8%) |
+| `fresnel` | pass | R = 0.17666 vs 0.17664 (0.011%) |
+| `evanescent_decay` | pass | α = 4.188 vs 4.189 (0.02%) |
+| `convergence` | pass | ΔR = 0.00001 (res 50 vs 100), bias 0.003% |
 
-**Confirmed on a second machine**: the same checks fail the same way there, so this is a
-defect of the reference check code, not of this environment.
+**5/5 passed**, wall time 200 s (was 821 s). Both failures were one root cause: the y
+boundary was not periodic, so the "plane wave" carried oblique components and reflected
+too strongly. Full evidence and before/after numbers: `DEVIATIONS.md` D4/D5. The same
+defects were confirmed on a second machine, so they were never environment-specific.
 
 ## Why this matters
 
-`units` and `grating_k` passing proves the solver is sound. The failures are confined to
-how the reflection and the evanescent decay are *measured*. Until they pass, no benchmark
-score is interpretable — the project's own design rule.
+`units` and `grating_k` passing proves the solver is sound. The two failures were confined
+to how reflection and evanescent decay were *measured* — and both now reproduce their
+analytic values with the tolerances untouched (3% and 10%). No benchmark score is
+interpretable until this holds, which is the project's own design rule.
 
 ## Open work
 
-1. **Rewrite `measure_fresnel_vswr`.** Discriminating experiments so far:
-   - continuous source, block into PML: VSWR 0.218 / flux 0.264 (methods disagree);
-   - pulse source, block into PML, time-gated: **R = 0.2204 stable at res 50 and 100** —
-     a converged result, so the remaining error is geometry, not discretization;
-   - slab with a vacuum gap before the PML: under test.
-   Next candidate: pulse + gate + vacuum gap, so neither the back surface nor the PML
-   contributes to the measured reflection.
-2. **Rewrite `check_evanescent_decay`**: move the source out of the PML, use DFT complex
-   amplitudes, fit `log|a1(x)|` over a range clear of the grating near field.
-3. Re-run the full self-check; update `DEVIATIONS.md` with before/after numbers.
-4. Turn the CI `selfcheck` step into a hard gate; then flip the repository to public.
+1. Turn the CI `selfcheck` step into a hard gate (it already runs; confirm it fails the
+   job) and let the image build go green.
+2. Flip the repository to public once CI is green.
+3. `check_units` and `check_grating_k` still use the 2D plane-wave trick without
+   `k_point`. They pass, but their numbers carry the same oblique-component
+   contamination at the 1% level. Tighten them when the benchmark tasks need that
+   precision, not before.
 
 ## Process
 

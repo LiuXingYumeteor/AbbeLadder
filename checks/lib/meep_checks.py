@@ -3,8 +3,11 @@
 约定：
 - 所有长度以 a 为单位（MEEP 归一化单位），频率 f 满足 lambda = 1/f。
 - MEEP 的 get_array 返回 **(nx, ny)** 轴序（已在 1.36 上实测确认）。
-- MEEP 1.36 的 1D 求解器不接受 Ez，因此统一用
+- MEEP 1.36 的 1D 网格只接受 Ex，而 1D 里 Ex 是纵场、不传播，因此统一用
   "y 方向周期 + x 方向 PML" 的 2D 平面波等效写法。
+  **必须显式给 k_point=0**：MEEP 在没有 PML 的方向上默认不是周期边界，
+  铺满整格的源两端会被压低成锥形，辐射出非零 k_y，斜入射分量反射率更高。
+  实测 n=2.45 时该缺陷让 R 系统性偏高 15.8%（见 DEVIATIONS.md D4）。
 
 meep 延迟导入：纯数值函数不依赖求解器，可单独做单元测试。
 """
@@ -58,45 +61,51 @@ def amp_at(ky, amp_row, k_target, tol=0.15):
 
 # ---------------------------------------------------------------- 物理量测量
 
-def measure_fresnel_vswr(resolution=50, n2=2.45, fcen=0.5):
-    """驻波比法测半空间正入射反射率。
+def measure_fresnel_flux(resolution=50, n2=2.45, fcen=0.5, df=0.5):
+    """两趟通量法测半空间正入射反射率。
 
-        R = ((|E_w|max - |E_w|min) / (|E_w|max + |E_w|min))^2
+        R = 1 - P_net / P_inc
 
-    其中 |E_w| 是 **fcen 处的复振幅包络**（DFT 场），不是瞬时快照。
-    这一点是硬约束：单张快照里行波的 |Ez| 本来就沿 x 从 0 振到 A，
-    极小值恒为 0，用快照算比值会永远得到 R≈1（实测真空也报 0.97）。
+    真空趟给出入射通量 P_inc（左侧监视面只看得到入射波），介质趟给出净通量
+    P_net = P_inc - P_refl（回程波与入射波反向，通量相减）。不需要能流符号
+    约定，只要求两趟的源与监视面完全一致。
 
-    几何要点（实测得出）：
-    - y 方向也要加 PML，且源只铺 PML 之间的内部区域，
-      否则源两端落在周期边界上会激发非零 k_y 模式。
+    几何要点（实测，见 DEVIATIONS.md D4）：
+    - y 方向必须周期性（k_point=0），源铺满整个 y，只激发 k_y=0 平面波。
+      没有 k_point 时源两端被压低，斜分量使 R 偏高 15.8%。
+    - 监视面放在源与界面之间，两侧 1.5a，避开近场。
+    - 介质延伸进右侧 PML 不影响结果（留 0/2/4a 真空隙结果完全一致），
+      说明不是 PML 反射。
     """
     import meep as mp
 
-    sx, sy, dpml, src_sy = 20.0, 8.0, 2.0, 3.6
-    src_x = -7.0
-    x_c, x_w = -3.0, 4.6          # 覆盖 x in [-5.3, -0.7]：离源 1.7a，避开近场
+    sx, sy, dpml = 24.0, 4.0, 1.0
+    src_x, mon_x, until = -3.0, -1.5, 24.0
 
-    sim = mp.Simulation(
-        cell_size=mp.Vector3(sx, sy),
-        resolution=resolution,
-        geometry=[mp.Block(size=mp.Vector3(10.0, mp.inf, 0),
-                           center=mp.Vector3(5.0),
-                           material=mp.Medium(index=n2))],
-        boundary_layers=[mp.PML(dpml, direction=mp.X),
-                         mp.PML(dpml, direction=mp.Y)],
-        sources=[mp.Source(mp.ContinuousSource(fcen), component=mp.Ez,
-                           center=mp.Vector3(src_x),
-                           size=mp.Vector3(0, src_sy))],
-    )
-    dft = sim.add_dft_fields([mp.Ez], fcen, 0, 1,
-                             center=mp.Vector3(x_c),
-                             size=mp.Vector3(x_w, 0))
-    sim.run(until=250)
+    def one_run(slab):
+        geo = []
+        if slab:
+            geo = [mp.Block(size=mp.Vector3(sx / 2, mp.inf, 0),
+                            center=mp.Vector3(sx / 4, 0, 0),
+                            material=mp.Medium(index=n2))]
+        sim = mp.Simulation(
+            cell_size=mp.Vector3(sx, sy),
+            resolution=resolution,
+            geometry=geo,
+            k_point=mp.Vector3(0, 0, 0),
+            boundary_layers=[mp.PML(dpml, direction=mp.X)],
+            sources=[mp.Source(mp.GaussianSource(fcen, fwidth=df), component=mp.Ez,
+                               center=mp.Vector3(src_x, 0),
+                               size=mp.Vector3(0, sy))],
+        )
+        fl = sim.add_flux(fcen, 0, 1, mp.FluxRegion(center=mp.Vector3(mon_x, 0),
+                                                    size=mp.Vector3(0, sy)))
+        sim.run(until=until)
+        return float(mp.get_fluxes(fl)[0])
 
-    env = np.abs(np.asarray(sim.get_dft_array(dft, mp.Ez, 0)).ravel())
-    vmax, vmin = float(env.max()), float(env.min())
+    p_inc = one_run(False)
+    p_net = one_run(True)
 
-    R = ((vmax - vmin) / (vmax + vmin)) ** 2
+    R = 1.0 - p_net / p_inc
     R_analytic = float(((1.0 - n2) / (1.0 + n2)) ** 2)
-    return R, R_analytic, vmax, vmin
+    return R, R_analytic, p_inc, p_net

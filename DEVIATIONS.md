@@ -37,7 +37,7 @@ Moving the source out of the PML removes the sign error but does not reproduce
 forms a standing wave along x, so the ratio is modulated. Candidate fix: use DFT complex
 amplitudes and fit `|a1(x)|` directly, over a range clear of the grating near field.
 
-Status: **unresolved**.
+Status: **resolved** — the wrong sign was the first symptom; the full cause is D4.
 
 ### D2. `check_fresnel`: converged to the wrong value
 
@@ -64,21 +64,72 @@ as a half-space in this geometry.
 
 Two additional facts from the diagnostics:
 
-- The wavelength inside the dielectric measures `k = 7.552` vs the ideal `7.697`
-  (n_eff = 2.404, 1.9% low) — normal numerical dispersion, which moves the *discrete*
-  Fresnel value to ≈0.170, still below every measurement above.
+- The wavelength inside the dielectric measured `k = 7.552` vs the ideal `7.697`. That
+  number was itself an artifact of the same defect: with a clean plane wave the fit gives
+  `n_eff = 2.4544` (+0.18%), which is what 2D FDTD dispersion predicts
+  (`sin(kΔx/2) = (n/S) sin(ω S Δx/2)`, S = 0.5).
 - Energy budget: VSWR gives r = 0.467 and the flux ratio gives T = 0.736; together they
   leave ≈5% of the power unaccounted for, which means the field is not a two-wave
   superposition. Any estimator built on that assumption will be biased.
 
-Status: **unresolved** — the measurement must be rebuilt, not tuned.
+Status: **resolved** — root cause in D4.
 
 ### D3. Confirmed on a second, independent machine
 
 The same checks fail the same way on another machine (user report). This rules out this
 environment as the cause: the reference build manual's acceptance code is defective.
 
-## Rule
+### D4. Root cause of D1/D2: the y boundary was not periodic
+
+MEEP does not apply periodic boundaries to a direction that has no PML unless `k_point` is
+set. A source spanning the full cell in that direction is **tapered at both ends** (the
+DFT line shows a linear ramp from 0.69 to 0.009 across the last 8 cells), so it does not
+radiate a plane wave: it radiates a spread of `k_y`. Oblique components reflect more
+strongly than normal incidence, which is why every estimator was biased in the same
+direction and why the bias shrank as `n` grew (the oblique penalty is largest when `R` is
+small).
+
+Proof, half-space reflection measured by flux with and without `k_point=Vector3(0,0,0)`:
+
+| n | R measured (no k_point) | R measured (k_point) | R analytic |
+|---|---|---|---|
+| 1.0 | 0.00000 | 0.00000 | 0.00000 |
+| 1.5 | 0.05270 | 0.03992 | 0.04000 |
+| 2.0 | 0.13394 | 0.11099 | 0.11111 |
+| 2.45 | 0.20453 | **0.17666** | 0.17664 |
+| 3.0 | 0.28111 | 0.25042 | 0.25000 |
+
+The uniformity of the DFT field along y is `1.7e-16` with `k_point`, `3.6e-1` without.
+A vacuum gap of 0/2/4 a before the right PML changes nothing (0.17666 in all three
+cases), so the absorption layer was never involved.
+
+A true 1D cell is not an option: MEEP 1.36 rejects `Ez` and `Ey` in a 1D grid, and the
+only supported component, `Ex`, is longitudinal in 1D and does not propagate.
+
+### D5. What was rewritten
+
+- `measure_fresnel_vswr` → `measure_fresnel_flux`. Two runs (vacuum reference, then
+  half-space), pulsed source, flux monitor between source and interface,
+  `R = 1 − P_net/P_inc`. Independent of flux sign conventions and of node sampling,
+  which the VSWR max/min estimator is not. Cell 24×4, `until=24`: 4 s per check instead
+  of 500 s.
+- `check_evanescent_decay`: source moved out of the x-PML (`src_x=-3`, `sx=12`), grating
+  rebuilt as a half-duty block `0.30 × 0.6` inside one period `P=1.2`, `k_point` set,
+  DFT complex fields at 21 planes over `x ∈ [0.30, 1.30]`, and `ln|a1(x)|` fitted
+  directly. The old `a1/a0` ratio was dropped: beyond the grating `a0` is a standing wave
+  of the incident and reflected waves and oscillates with `x`, so it cannot normalise
+  anything.
+
+Outcome (tolerances unchanged):
+
+| check | before | after | analytic | tolerance | error after |
+|---|---|---|---|---|---|
+| `fresnel` | 0.20062 | 0.17666 | 0.17664 | 3% | 0.011% |
+| `evanescent_decay` | −2.083 | 4.188 | 4.189 | 10% | 0.02% |
+| `convergence` | ΔR = 0.00047, bias 13.8% | ΔR = 0.00001, bias 0.003% | — | 2% / 3% | 0.003% |
+| self-check wall time | 821 s | 200 s | — | — | — |
+
+
 
 `pytest checks/test_lib.py` (FFT bookkeeping) passes and is kept as the guard against
 measurement code lying. Any fix to D1/D2 must come with the before/after numbers above

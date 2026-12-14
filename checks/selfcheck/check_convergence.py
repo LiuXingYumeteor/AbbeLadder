@@ -3,13 +3,13 @@
 同一物理量在两种分辨率下必须一致（<2%），且都贴近解析解。
 不一致说明测到的是阶梯近似误差，不是物理。
 """
-from checks.lib.meep_checks import measure_fresnel_vswr
+from checks.lib.meep_checks import measure_fresnel_flux
 
 
 def run():
     n2 = 2.45
-    R50, R_analytic, _, _ = measure_fresnel_vswr(resolution=50, n2=n2)
-    R100, _, _, _ = measure_fresnel_vswr(resolution=100, n2=n2)
+    R50, R_analytic, _, _ = measure_fresnel_flux(resolution=50, n2=n2)
+    R100, _, _, _ = measure_fresnel_flux(resolution=100, n2=n2)
 
     diff = abs(R50 - R100)
     rel_err = abs(R100 - R_analytic) / R_analytic
