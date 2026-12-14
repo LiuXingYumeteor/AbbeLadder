@@ -1,0 +1,4 @@
+# requirements-core.txt —— 核心数值/训练栈
+torch
+torchvision
+matplotlib

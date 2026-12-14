@@ -1,0 +1,4 @@
+channel_alias: https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud
+channels:
+  - conda-forge
+show_channel_urls: true

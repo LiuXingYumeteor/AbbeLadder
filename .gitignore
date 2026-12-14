@@ -1,0 +1,28 @@
+# ---- 运行产物：不入库 ----
+runs/
+*.log
+*.json.tmp
+
+# ---- Python 缓存 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---- 数据与 GT：绝不入库（公开仓库泄露 GT = 题目作废）----
+data/*
+!data/.gitkeep
+
+# ---- 本机环境：在项目目录之外，这里只是兜底 ----
+.venv/
+env/versions.txt.lock.bak
+
+# ---- 编辑器 / 代理 / 系统 ----
+.vscode/
+.idea/
+.claude/
+.DS_Store
+*.swp
+
+# ---- vendored binary: fetched at build time, not tracked (19MB) ----
+docker/vendor/bin/

@@ -1,0 +1,3 @@
+# requirements-agent.txt —— agent 脚手架（后续会在其上做升级）
+mini-swe-agent
+litellm

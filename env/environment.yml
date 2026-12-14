@@ -1,0 +1,16 @@
+# AbbeLadder conda 环境 —— MEEP 是本环境的主力正向求解器，必须由 conda-forge 提供。
+# PyPI 上的 `meep` (1.0.6) 是同名无关包，不要用 pip 装。
+name: abbeladder
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pymeep
+  - numpy
+  - scipy
+  - matplotlib
+  - h5py
+  - pandas
+  - scikit-image
+  - pytest
+  - pip
