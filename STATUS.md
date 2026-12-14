@@ -37,10 +37,17 @@ interpretable until this holds, which is the project's own design rule.
 
 ## Open work
 
-1. Turn the CI `selfcheck` step into a hard gate (it already runs; confirm it fails the
-   job) and let the image build go green.
-2. Flip the repository to public once CI is green.
-3. `check_units` and `check_grating_k` still use the 2D plane-wave trick without
+1. **CI image build.** `.github/workflows/image.yml` builds the image and runs pytest plus
+   the 5 self-checks inside it; the self-check step is already a hard gate (no
+   `continue-on-error`). What has not gone green is the build step itself. On `89ea9f4`
+   the job died ~21 min in at the build step and GitHub stored no log blob for it; on
+   `c7ec51f` it was still building after 40 min and was cancelled in favour of the current
+   commit. Leading hypothesis: runner disk. The image installs unpinned `torch` /
+   `torchvision` (CUDA wheels, several GB) on top of the conda MEEP stack, then
+   `load: true` stores the result again, against ~14 GB free on `ubuntu-latest`.
+   Next action if it fails: add a "free disk space" step before buildx (drops the
+   preinstalled toolchains, ~20 GB). Environment-only change; the image is untouched.
+2. `check_units` and `check_grating_k` still use the 2D plane-wave trick without
    `k_point`. They pass, but their numbers carry the same oblique-component
    contamination at the 1% level. Tighten them when the benchmark tasks need that
    precision, not before.
