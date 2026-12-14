@@ -9,7 +9,8 @@ changes; keep `DEVIATIONS.md` for *why* a number differs from the reference manu
 - Package versions pinned (`env/versions.txt`), matching the reference build manual:
   python 3.11.18, pymeep 1.36.0 (`nompi_py311h17b0aba_100`), numpy 2.4.6, scipy 1.17.1.
 - `pytest checks/test_lib.py` → 3 passed (FFT bookkeeping).
-- Repository published (private) with README, LICENSE, CI workflows, audit script.
+- Repository published, **public**, with a "work in progress" banner in `README.md`;
+  the task set and harness are not built yet and the banner says so.
 - CI: `unit` green; `image` builds and runs the checks inside the container.
 
 ## Verified

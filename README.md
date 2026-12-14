@@ -1,5 +1,10 @@
 # AbbeLadder
 
+> **Work in progress.** The simulation environment and its self-check suite are in place
+> and verified; the task set, reference implementations and evaluation harness are still
+> under construction. Interfaces, task definitions and numbers may change without notice.
+> Nothing here is a released benchmark yet.
+
 **A benchmark for long-horizon research agents.** Seven levels, 30 tasks, one artifact
 chain: the agent must carry a research program from *reproduce this paper* to *defend
 these numbers*, and every level is graded on what the level below actually produced.
