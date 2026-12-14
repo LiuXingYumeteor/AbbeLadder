@@ -171,7 +171,7 @@ is narrow on purpose; the capability chain is the object under test.
 - Seed paper: [Spatial frequency shift super-resolution imaging based on quasiperiodic
   grating and deep learning](https://opg.optica.org/ol/abstract.cfm?uri=ol-49-1-105),
   Optics Letters 49(1):105.
-- Reference implementation:
+- Seed repository:
   [Super-resolution-microscopy](https://github.com/LiuXingYumeteor/Super-resolution-microscopy).
 
 ## License
