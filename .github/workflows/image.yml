@@ -38,8 +38,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Unit tests (FFT bookkeeping)
-        run: docker run --rm abbeladder:ci python -m pytest checks/test_lib.py -q
+      - name: Unit tests (FFT bookkeeping, resolution measurement)
+        run: docker run --rm abbeladder:ci python -m pytest checks/test_lib.py checks/test_resolution.py -q
 
       - name: Physics self-check (5 checks)
         run: docker run --rm abbeladder:ci python checks/selfcheck/run_all.py

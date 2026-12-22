@@ -41,6 +41,7 @@
 | RT-013 | 数据盘缓存 | `/root/autodl-tmp/.pipcache`、`/root/autodl-tmp/tmp`、`/root/autodl-tmp/.mamba` | — | 避免写满 30 GB 系统盘 | `native/env.sh`、`native/setup.sh` | active | 2026-12-14 |
 | RT-014 | 参考实现仓库（种子论文） | `/root/autodl-tmp/ref/Super-resolution-microscopy` | git `edabdae`（浅克隆） | L0 基线/任务设计参考，不入评测镜像 | 任务设计者 | active | 2026-12-22 |
 | RT-015 | 种子论文资料 | `/root/autodl-tmp/ref/seed-paper` | 作者稿 PDF（4 页，OT 49:105–108）+ 抽取文本 + 4 张图；补充材料 PDF（11 页，含全套网络代码）；摘要页、`metadata.json`、Crossref 25 条参考文献 | 首个种子（OL 49:105）的 L0 设计依据；不入评测镜像 | 任务设计者 | active | 2026-12-22 |
+| RT-016 | 宿主侧私有审计区 | `/root/autodl-tmp/AbbeLadder-private/` | 含 `audit/seed-paper-resolution-audit.md`（种子论文分辨率审计 + L1 答案键草稿） | L1 题目设计依据；**禁止入库/入容器**（含答案） | 任务设计者 | active | 2026-12-22 |
 
 ---
 
@@ -103,6 +104,11 @@
 | SC-028 | `STATUS.md` | 项目单点状态：已完成 / 已验证 / 待办/流程 | 维护 | active | 2026-12-14 |
 | SC-029 | `README.md` | benchmark 定位、7 级阶梯、评分契约、快速开始 | 对外 | active | 2026-12-14 |
 | SC-030 | `ASSETS.md` | 本文件：评测环境资产清单（CRUD） | 维护 | active | 2026-12-22 |
+| SC-031 | `tasks/README.md` | 任务生成模型：instance = (level, module, seed, variant)；数量由 manifest 决定，不写死；实例目录 public/private 约定 | 任务设计 | active | 2026-12-22 |
+| SC-032 | `tasks/L1/README.md` | L1 分辨率校准题目规格：5 个 module、输入、输出、P1–P3 协议、两道判分门、反污染 | 任务设计/判分 | active | 2026-12-22 |
+| SC-033 | `tasks/L1/manifest.example.json` | L1 实例清单示例：pilot（1 seed × 5 modules = 5）与 pool（5 seeds × 5 = 25） | `tasks/generate.py`（待建） | active | 2026-12-22 |
+| SC-034 | `harness/measure_resolution.py` | L1 宿主侧参考测量：P1 双点谷峰比/阶梯插值、P2 条纹矩形⊗高斯 FWHM、P3 PSF 径向 MTF 截断 | 判分 | active | 2026-12-22 |
+| SC-035 | `checks/test_resolution.py` | 上述测量的解析验证（双高斯闭式、Gaussian PSF 的 OTF 闭式、矩形⊗高斯闭式、边界/非法输入），15 用例 | `./native/run.sh pytest`、CI | active | 2026-12-22 |
 
 ---
 
@@ -118,6 +124,7 @@
 | CK-004 | `evanescent_decay` | `α = √(k₁²−k₀²)` | < 10% | 4.188 vs 4.189（0.02%） | pass |
 | CK-005 | `convergence` | res=50 vs res=100 | Δ < 2% | ΔR = 1e-5，bias 0.003% | pass |
 | CK-006 | `pytest checks/test_lib.py` | FFT 记账 | 3/3 | 3 passed（0.25 s） | pass |
+| CK-008 | `pytest checks/test_resolution.py` | 分辨率测量解析真值 | 15/15 | 15 passed（0.37 s）；与 `test_lib.py` 合计 18 passed | pass |
 | CK-007 | 自检总耗时（本机） | — | — | 5/5，约 200 s | pass |
 
 关键缺陷档案（引用 `DEVIATIONS.md`）：
@@ -136,7 +143,7 @@
 |---|---|---|---|---|
 | PL-001 | `sim/` 物理 oracle 与 phantom 生成器 | 准周期光栅 SFS 前向模型、点对/线对/随机发射体、真值生成 | SW-001/SW-002 | planned |
 | PL-002 | `harness/` 任务运行器与宿主侧判分器 | 任务物化、链式继承、重跑校验、声明-产物一致性、隐藏真值判分 | PL-001 | planned |
-| PL-003 | 30 道任务（5 个隐藏种子 × L1–L6） | L0 为种子基线产物；L1–L6 为 agent 面向的 30 题 | PL-001/PL-002 | planned |
+| PL-003 | 任务生成器 `tasks/generate.py` 与实例清单 | instance = (level, module, seed, variant)；数量由 manifest 决定（pilot 1×5；pool 示例 5×5），不写死 30；L0 为种子基线产物 | PL-001/PL-002 | planned（L1 规格与示例 manifest 已建，见 SC-032/SC-033） |
 | PL-004 | `data/` 种子与真值分层 | `data/seeds/<id>/public`（只读入容器）与 `private`（宿主侧真值） | PL-003 | planned |
 | PL-005 | 参考实现（baseline + L1–L6 solver） | 证明每道题可解、判分器可被参考解通过 | PL-003 | planned |
 | PL-006 | `docker/start.sh` 的 `task` 模式与 harness 挂载 | 面向 agent 的评测运行入口 | PL-002 | planned |
@@ -155,3 +162,4 @@
 | 2026-12-22 | 新建 `ASSETS.md` | 初始化评测环境资产清单：运行时、软件、脚本、验证基线、待建项 |
 | 2026-12-22 | 新增 RT-015 | 种子论文资料归档于 `/root/autodl-tmp/ref/seed-paper`；作者稿由用户提供（Optica 正文为订阅闭源） |
 | 2026-12-22 | 新增 SW-018 / PL-011 | 安装并交叉验证 TorchFDTD 1.8.2（GPU 3D FDTD）：1 µm³ @10 nm 与 MEEP 3D 传递函数中位差 0.07%（0.55–0.95 µm），约 30× 加速 |
+| 2026-12-22 | 新增 RT-016 / SC-031..035 / CK-008；改 PL-003 | L1 分辨率校准：任务生成模型 + L1 规格 + 示例 manifest；`harness/measure_resolution.py` 与 15 个解析单测；种子论文分辨率审计存宿主侧私有区 |

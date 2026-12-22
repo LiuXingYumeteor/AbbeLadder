@@ -9,7 +9,7 @@ MM     := docker/vendor/bin/micromamba
 env:
 	./native/setup.sh
 
-## 检查器单元测试（几秒钟，不需要 MEEP）
+## 检查器单元测试（秒级，不需要 MEEP；FFT 记账 + 分辨率测量）
 check:
 	./native/run.sh pytest
 

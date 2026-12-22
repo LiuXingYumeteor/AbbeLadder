@@ -2,7 +2,7 @@
 # AbbeLadder 原生运行入口（等价于 docker/start.sh，无 Docker 机器专用）
 #
 #   ./native/run.sh selfcheck        # 跑 5 项环境自检，返回码即结果
-#   ./native/run.sh pytest           # 检查器单元测试（3 个用例）
+#   ./native/run.sh pytest           # 检查器单元测试（FFT 记账 + 分辨率测量）
 #   ./native/run.sh shell            # 进入环境（bash）
 #   ./native/run.sh run -- <cmd...>  # 在环境里跑任意命令
 #
@@ -39,7 +39,7 @@ case "$MODE" in
   pytest)
     echo "[run] pytest       run_id=$RUN_ID"
     cd "$ROOT"
-    exec python -m pytest checks/test_lib.py -q
+    exec python -m pytest checks/test_lib.py checks/test_resolution.py -q
     ;;
   run)
     [ "${1:-}" = "--" ] && shift
