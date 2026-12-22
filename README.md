@@ -48,7 +48,8 @@ not a subject preference:
   cannot demonstrate that their checker is correct.
 - **Recall does not help.** Graded quantities are new measurements of new artifacts. A
   model that has read the seed paper gains L0 and nothing above it.
-- **It is cheap and deterministic.** CPU-only, no GPU, seeded and re-runnable — the
+- **It is deterministic and reproducible.** A GPU is required — the 3D FDTD forward model
+  is sized for a GPU, not a CPU-only budget — and runs are seeded and re-runnable; the
   budget goes into the agent's turns, not into compute.
 
 The seed task is *Spatial frequency shift super-resolution imaging based on quasiperiodic
