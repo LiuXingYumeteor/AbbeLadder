@@ -102,16 +102,14 @@ the environment is **now scoring-capable**; the task set is what is still being 
 
 ### Cross-solver validation
 
-Before the oracle is built on one solver, the 3D forward model is checked against a
-second independent code. On a 1 µm³ / 10 nm box containing an n = 2.0 sphere, MEEP 1.36
-(CPU) and TorchFDTD 1.8 (GPU) agree on the transfer function to **0.07 % median**
-(1.8 % max) with a phase difference **≤ 0.69°** across 0.55–0.95 µm; the GPU run is
-about **34× faster**. The scene, both timing rules and the reproduction commands are in
-[`checks/crosscheck_3d/`](checks/crosscheck_3d/README.md).
+MEEP and TorchFDTD agree to a median relative difference of **0.07%** across
+0.55–0.95 µm. The maximum difference is **1.8%**, with phase differences up to
+**0.69°**. The GPU sphere run took about **1/34** of the CPU time.
 
-![MEEP vs TorchFDTD 3D cross-solver validation](checks/crosscheck_3d/figures/transfer_function.png)
+![MEEP and TorchFDTD comparison of transfer magnitude, relative difference, phase and runtime](checks/crosscheck_3d/figures/validation.png)
 
-![Wall time per 3D run: MEEP CPU vs TorchFDTD GPU](checks/crosscheck_3d/figures/timing.png)
+*Test scene · 1 µm³ domain, 10 nm grid, sphere with refractive index 2.0.*
+[Reproduce the comparison](checks/crosscheck_3d/)
 
 ## Grading
 

@@ -8,7 +8,7 @@ import pathlib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FuncFormatter
+from matplotlib.patches import Patch
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -20,109 +20,57 @@ ht = np.asarray(W["abs_H_torchfdtd"])
 rel = 100.0 * np.asarray(W["rel"])
 ph = np.asarray(W["phase_deg"])
 
-BLUE, ORANGE = "#257de0", "#f47230"
-INK, INK2, GRID, SURF = "#191919", "#666666", "#e4e4e4", "#ffffff"
-CORE = (0.55, 0.95)
+blue, orange, teal = "#2359a3", "#d46225", "#00796f"
+ink, muted = "#152e49", "#496078"
+plt.rcParams.update({"font.size": 12, "text.color": ink, "axes.labelcolor": muted,
+                     "xtick.color": muted, "ytick.color": muted, "axes.spines.top": False,
+                     "axes.spines.right": False, "axes.spines.left": False,
+                     "axes.edgecolor": "#bccbd7", "axes.axisbelow": True})
 
 
-def style(ax):
-    ax.set_facecolor(SURF)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    for s in ("left", "bottom"):
-        ax.spines[s].set_color(INK2)
-        ax.spines[s].set_linewidth(0.8)
-    ax.tick_params(colors=INK2, labelsize=9, length=3, width=0.8)
-    ax.grid(True, color=GRID, linewidth=0.8, zorder=0)
-    ax.set_axisbelow(True)
-    ax.xaxis.label.set_color(INK)
-    ax.yaxis.label.set_color(INK)
-    ax.title.set_color(INK)
-
-
-def fig_transfer():
-    fig, axes = plt.subplots(1, 3, figsize=(12.6, 3.7), dpi=200,
-                             gridspec_kw={"width_ratios": [1.25, 1, 1], "wspace": 0.33})
-    fig.patch.set_facecolor(SURF)
-
-    ax = axes[0]
-    style(ax)
-    ax.axvspan(*CORE, color="#f1f1f1", zorder=1)
-    ax.plot(lam, hm, color=BLUE, lw=2, marker="o", ms=4.2, mew=0, zorder=3, label="MEEP 1.36 (CPU)")
-    ax.plot(lam, ht, color=ORANGE, lw=2, ls=(0, (5, 3)), marker="s", ms=4.0, mew=0, zorder=4,
-            label="TorchFDTD 1.8 (GPU)")
-    ax.set_xlim(0.45, 1.1)
-    ax.set_xlabel("wavelength (µm)")
-    ax.set_ylabel("|H| = |E_sphere / E_vacuum|")
-    ax.set_title("(a) transfer function at the monitor", fontsize=10, loc="left")
-    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK, loc="upper right", handlelength=2.4)
-    ax.text(0.75, 0.88, "core band 0.55–0.95 µm", color=INK2, fontsize=8, ha="center", va="bottom")
-    ax.set_ylim(0.8, 4.6)
-
-    ax = axes[1]
-    style(ax)
-    ax.axvspan(*CORE, color="#f1f1f1", zorder=1)
-    ax.semilogy(lam, rel, color=BLUE, lw=2, marker="o", ms=4.2, mew=0, zorder=3)
-    ax.set_xlim(0.45, 1.1)
-    ax.set_ylim(0.02, 300)
-    ax.set_xlabel("wavelength (µm)")
-    ax.set_ylabel("relative difference (%)")
-    ax.set_title("(b) |H| disagreement (log scale)", fontsize=10, loc="left")
-    d = S["agreement"]
-    ax.text(0.97, 0.95, f"core band: median {100*d['core_median_rel']:.2f}%\n"
-                        f"max {100*d['core_max_rel']:.2f}%",
-            transform=ax.transAxes, fontsize=8, color=INK, ha="right", va="top")
-    ax.annotate("band edge:\nsource spectrum ≈ 0", xy=(0.455, rel[0]), xytext=(0.50, 20),
-                fontsize=7.5, color=INK2,
-                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
-
-    ax = axes[2]
-    style(ax)
-    ax.axvspan(*CORE, color="#f1f1f1", zorder=1)
-    ax.set_yscale("symlog", linthresh=0.1, linscale=0.8)
-    ax.plot(lam, ph, color=BLUE, lw=2, marker="o", ms=4.2, mew=0, zorder=3)
-    ax.axhline(0, color=INK2, lw=0.8, zorder=2)
-    ax.set_xlim(0.45, 1.1)
-    ax.set_ylim(-120, 120)
-    ax.set_yticks([-10, -1, -0.1, 0, 0.1, 1, 10])
-    ax.set_yticklabels(["−10", "−1", "−0.1", "0", "0.1", "1", "10"])
-    ax.set_xlabel("wavelength (µm)")
-    ax.set_ylabel("phase difference (°)")
-    ax.set_title("(c) phase of H_meep / H_torchfdtd", fontsize=10, loc="left")
-    ax.text(0.97, 0.95, f"core band: ≤ {d['core_max_abs_phase_deg']:.2f}°",
-            transform=ax.transAxes, fontsize=8, color=INK, ha="right", va="top")
-
-    fig.savefig(HERE / "figures/transfer_function.png", bbox_inches="tight", facecolor=SURF)
-    plt.close(fig)
-
-
-def fig_timing():
-    fig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)
-    fig.patch.set_facecolor(SURF)
-    style(ax)
-    groups = ["vacuum", "sphere"]
-    m = [S["meep"]["wall_s"]["vac"], S["meep"]["wall_s"]["sphere"]]
-    t = [S["torchfdtd"]["wall_s"]["vac"], S["torchfdtd"]["wall_s"]["sphere"]]
-    x = np.arange(2)
-    w = 0.34
-    b1 = ax.bar(x - w / 2 - 0.01, m, w, color=BLUE, zorder=3, label="MEEP 1.36 (CPU, 1 process)")
-    b2 = ax.bar(x + w / 2 + 0.01, t, w, color=ORANGE, zorder=3, label="TorchFDTD 1.8 (GPU)")
-    for bars in (b1, b2):
-        for b in bars:
-            ax.text(b.get_x() + b.get_width() / 2, b.get_height() * 1.04, f"{b.get_height():.2f} s",
-                    ha="center", va="bottom", fontsize=8, color=INK)
-    ax.set_xticks(x)
-    ax.set_xticklabels(groups)
-    ax.set_ylabel("wall time per run (s)")
-    ax.set_title(f"Wall time per run (1 µm³, 10 nm, 10⁶ cells) — ×{S['speedup_sphere']:.0f} faster with the sphere",
-                 fontsize=9.5, loc="left")
-    ax.set_ylim(0, max(m) * 1.18)
-    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK, loc="upper left")
-    fig.savefig(HERE / "figures/timing.png", bbox_inches="tight", facecolor=SURF)
+def render():
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8.5))
+    fig.subplots_adjust(left=.085, right=.96, bottom=.09, top=.84, hspace=.67, wspace=.28)
+    a, b, c, d = axes.flat
+    stats = S["agreement"]
+    titles = [
+        ("A   Transfer magnitude", "Field ratio   |H|"),
+        ("B   Relative difference", f"Core median   {100*stats['core_median_rel']:.2f}%   ·   log scale"),
+        ("C   Phase difference", f"Core max |Δφ|   {stats['core_max_abs_phase_deg']:.2f}°   ·   symmetric log"),
+        ("D   Runtime per simulation", f"Sphere   {S['speedup_sphere']:.0f}× faster on GPU"),
+    ]
+    for ax, (title, subtitle) in zip(axes.flat, titles):
+        ax.text(0, 1.20, title, transform=ax.transAxes, weight="bold", fontsize=16)
+        ax.text(0, 1.065, subtitle, transform=ax.transAxes, color=muted)
+        ax.tick_params(which="both", length=0, pad=7)
+        ax.grid(axis="x" if ax is d else "y", color="#dce5ed")
+        if ax is not d:
+            ax.axvspan(.55, .95, color="#e3f4f1", zorder=0)
+            ax.set(xlim=(.43, 1.12), xticks=np.arange(.5, 1.11, .1), xlabel="Wavelength (µm)")
+    m, = a.plot(lam, hm, color=blue, lw=3, marker="o", ms=7, label="MEEP · CPU")
+    t, = a.plot(lam, ht, color=orange, lw=2, ls="--", marker="D", ms=4,
+                markeredgecolor="white", label="TorchFDTD · GPU")
+    fig.legend(handles=[m, t, Patch(color="#e3f4f1", label="Core band   0.55–0.95 µm")],
+               loc="upper center", ncol=3, frameon=False, fontsize=13)
+    for ax, values in [(b, rel), (c, ph)]:
+        ax.plot(lam, values, color=teal, lw=2.3, marker="o", ms=6, mec="white")
+    b.set_yscale("log")
+    b.set_yticks([.1, 1, 10, 100], labels=["0.1%", "1%", "10%", "100%"])
+    c.set_yscale("symlog", linthresh=.1)
+    c.axhline(0, color=muted, lw=.9, zorder=1)
+    ticks = [x for x in [-100, -10, -1, -.1, 0, .1, 1, 10, 100] if c.get_ylim()[0] <= x <= c.get_ylim()[1]]
+    c.set_yticks(ticks, labels=[f"{x}°" for x in ticks])
+    for solver, color, offset in [("meep", blue, .17), ("torchfdtd", orange, -.17)]:
+        times = [S[solver]["wall_s"][case] for case in ("vac", "sphere")]
+        bars = d.barh(np.array([1, 0])+offset, times, .27, color=color)
+        d.bar_label(bars, fmt="%.2f s", padding=5, fontsize=11)
+    d.set_yticks([1, 0], labels=["Vacuum", "Sphere"])
+    d.set(xlabel="Wall time (s)", xlim=(0, d.get_xlim()[1]*1.22))
+    out = HERE / "figures"
+    out.mkdir(exist_ok=True)
+    fig.savefig(out / "validation.png", dpi=200)
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    fig_transfer()
-    fig_timing()
-    print("wrote", HERE / "figures/transfer_function.png", "and", HERE / "figures/timing.png")
+    render()

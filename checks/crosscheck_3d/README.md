@@ -19,7 +19,7 @@ solver is validated against a second code before any task number is interpreted.
 | wall time, vacuum | 68.4 s | 2.18 s |
 | wall time, sphere | 91.7 s | 2.69 s |
 
-![Transfer function comparison](figures/transfer_function.png)
+![Transfer magnitude, relative difference, phase and runtime](figures/validation.png)
 
 In the **core band 0.55–0.95 µm** (where both source spectra still radiate), the
 transfer function agrees to **0.07 % median, 1.8 % max**, with a phase difference
@@ -28,7 +28,6 @@ spectrum is near zero and the ratio is noise-dominated; it is not a solver error
 Outside the core band the runs still agree at the 1–3 % level (0.5 µm: 2.5 %, 1.0 µm:
 1.6 %).
 
-![Wall time](figures/timing.png)
 
 ## Files
 
@@ -37,7 +36,7 @@ Outside the core band the runs still agree at the 1–3 % level (0.5 µm: 2.5 %,
 | `meep_3d_sphere.py` | MEEP half (CPU): vacuum + sphere runs → `results/meep_3d_sphere.json` |
 | `torchfdtd_3d_sphere.py` | TorchFDTD half (GPU): same scene → `results/torchfdtd_3d_sphere.json` |
 | `compare.py` | builds `results/summary.json` from the two raw files |
-| `make_figures.py` | renders `figures/transfer_function.png` and `figures/timing.png` |
+| `make_figures.py` | renders `figures/validation.png` |
 | `test_crosscheck.py` | pytest: stored agreement numbers and raw-vs-summary consistency |
 | `results/summary.json` | the numbers quoted above, per wavelength |
 
