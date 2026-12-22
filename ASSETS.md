@@ -12,13 +12,13 @@
 | **增** | 在对应小节追加一行，分配同前缀的下一个 ID（`RT-`/`SW-`/`SC-`/`CK-`/`PL-`），状态填 `active` 或 `planned`。 |
 | **删** | 不直接删行。把状态改为 `retired`，移到该小节末尾的 **Retired** 表，保留日期与原因。 |
 | **改** | 直接改行内字段；版本、路径、挂载变化时同步更新 `Last verified` 列的日期。 |
-| **查** | 按 ID 前缀检索：`grep '^| SW-' ASSETS.md`；按路径检索：`grep 'native/run.sh' ASSETS.md`；按状态检索：`grep 'planned' ASSETS.md`。 |
+| **查** | 按 ID 前缀检索：`grep '^| SW-' ASSETS.md`；按路径检索：`grep 'docker/start.sh' ASSETS.md`；按状态检索：`grep 'planned' ASSETS.md`。 |
 
 字段约定：`ID | 资产 | 路径 / 来源 | 版本 / 规格 | 作用 | 使用方 | 状态 | Last verified`
 
 状态取值：`active`（已接入并生效）、`installed`（已安装、尚未接入）、`placeholder`（占位）、`planned`（待建）、`blocked`（被外部条件阻塞）、`retired`（已退役）。
 
-改动后校验：只改文档不影响运行；改依赖/环境后跑 `./native/run.sh pytest`，涉及求解器或测量代码再跑 `./native/run.sh selfcheck` 并更新 §5 的数值与日期。
+改动后校验：只改文档不影响运行；改依赖/环境后跑 `GPUS=none ./docker/start.sh run -- python -m pytest /opt/abbeladder/checks`，涉及求解器或测量代码再跑 `GPUS=none ./docker/start.sh selfcheck` 并更新 §5 的数值与日期。
 
 ---
 
@@ -27,18 +27,15 @@
 | ID | 资产 | 路径 / 来源 | 版本 / 规格 | 作用 | 使用方 | 状态 | Last verified |
 |---|---|---|---|---|---|---|---|
 | RT-001 | Docker 评测镜像 | `docker/Dockerfile` → `abbeladder:latest` | 基础镜像 `python:3.11-slim-bookworm`；CI 推送 GHCR | 开源/发布/CI 使用的标准评测环境 | `docker/build.sh`、`docker/start.sh`、CI | active | 2026-12-14 |
-| RT-002 | Native 等价环境 | `/root/autodl-tmp/abbeladder-env` | 7.8 GB；micromamba 安装 | 无 Docker 机器上的同构环境 | `native/env.sh`、`native/run.sh` | active | 2026-12-22 |
-| RT-003 | micromamba | `docker/vendor/bin/micromamba`；根前缀 `/root/autodl-tmp/.mamba`（native）/ `/opt/mamba`（镜像） | 2.10.0 | 轻量 conda 包管理 | `native/setup.sh`、`docker/Dockerfile` | active | 2026-12-14 |
+| RT-003 | micromamba | `/usr/local/bin/micromamba`；根前缀 `/opt/mamba`（镜像） | 2.10.0 | 轻量 conda 包管理 | `docker/Dockerfile` | active | 2026-12-14 |
 | RT-004 | 项目仓库 | `/root/autodl-tmp/AbbeLadder` | git `main`，19 MB | 代码、自检、任务与文档 | 全部 | active | 2026-12-22 |
-| RT-005 | 可写工作区 | 容器 `/workspace` ← 宿主 `runs/<RUN_ID>/workspace` | 每次运行独立 | agent 做题目录 | `docker/start.sh`、`native/run.sh` | active | 2026-12-14 |
+| RT-005 | 可写工作区 | 容器 `/workspace` ← 宿主 `runs/<RUN_ID>/workspace` | 每次运行独立 | agent 做题目录 | `docker/start.sh` | active | 2026-12-14 |
 | RT-006 | 数据挂载 | 容器 `/data` ← 宿主 `data/` | 只读 | 实验数据（真值不入容器） | 评测运行时 | active（目录为空） | 2026-12-22 |
 | RT-007 | 只读代码挂载 | 容器 `/opt/abbeladder/checks`、`/opt/abbeladder/sim`；镜像内 `COPY harness` | 只读 | 自检、仿真、评测代码 | `docker/start.sh` | active | 2026-12-14 |
 | RT-008 | 日志目录 | 容器 `/logs` ← 宿主 `runs/<RUN_ID>/logs` | 可写 | 自检 JSON、运行日志 | `docker/start.sh` | active | 2026-12-14 |
 | RT-009 | 运行时资源参数 | `docker/start.sh` | `--rm --gpus all --shm-size=16g --cpus $(nproc)`；`-w /workspace`；`RUN_ID` | 运行隔离与资源分配 | `docker/start.sh` | active | 2026-12-14 |
 | RT-010 | 宿主硬件 | 本机 | 8 vCPU；1.0 TiB RAM；NVIDIA RTX 6000D 85.6 GB（CUDA 可用）；系统盘 30 GB（剩 17 GB）；数据盘 50 GB（剩 41 GB） | 运行环境 | — | active | 2026-12-22 |
 | RT-011 | 镜像环境变量 | `docker/Dockerfile` | `MAMBA_ROOT_PREFIX=/opt/mamba`、`PATH=/opt/conda/bin:$PATH`、`CONDA_PREFIX=/opt/conda`、`MPLBACKEND=Agg`、`PYTHONUNBUFFERED=1`、`IS_SANDBOX=1`、`PYTHONDONTWRITEBYTECODE=1` | 镜像内运行时配置 | 容器内进程 | active | 2026-12-14 |
-| RT-012 | Native 环境变量 | `native/env.sh` | `ABBE_ROOT`、`PREFIX`、`PATH`、`CONDA_PREFIX`、`MAMBA_ROOT_PREFIX`、`MPLBACKEND=Agg`、`PYTHONUNBUFFERED`、`PYTHONDONTWRITEBYTECODE`、`OMP_NUM_THREADS=8`、`TMPDIR`/`PIP_CACHE_DIR`（数据盘）、`PYTHONPATH` | Native 运行时配置 | `native/run.sh` | active | 2026-12-14 |
-| RT-013 | 数据盘缓存 | `/root/autodl-tmp/.pipcache`、`/root/autodl-tmp/tmp`、`/root/autodl-tmp/.mamba` | — | 避免写满 30 GB 系统盘 | `native/env.sh`、`native/setup.sh` | active | 2026-12-14 |
 | RT-014 | 参考实现仓库（种子论文） | `/root/autodl-tmp/ref/Super-resolution-microscopy` | git `edabdae`（浅克隆） | L0 基线/任务设计参考，不入评测镜像 | 任务设计者 | active | 2026-12-22 |
 | RT-015 | 种子论文资料 | `/root/autodl-tmp/ref/seed-paper` | 作者稿 PDF（4 页，OT 49:105–108）+ 抽取文本 + 4 张图；补充材料 PDF（11 页，含全套网络代码）；摘要页、`metadata.json`、Crossref 25 条参考文献 | 首个种子（OL 49:105）的 L0 设计依据；不入评测镜像 | 任务设计者 | active | 2026-12-22 |
 | RT-016 | 宿主侧私有审计区 | `/root/autodl-tmp/AbbeLadder-private/` | 含 `audit/seed-paper-resolution-audit.md`（种子论文分辨率审计 + L1 答案键草稿） | L1 题目设计依据；**禁止入库/入容器**（含答案） | 任务设计者 | active | 2026-12-22 |
@@ -74,21 +71,17 @@
 
 | ID | 脚本 / 文件 | 作用 | 使用方 | 状态 | Last verified |
 |---|---|---|---|---|---|
-| SC-001 | `native/setup.sh` | 无 Docker 建环境：micromamba 分阶段装 `python=3.11+pymeep` → 数值栈 → pip 层；幂等；数据盘路径；`--override-channels -c conda-forge` | 环境构建 | active | 2026-12-14 |
-| SC-002 | `native/env.sh` | 激活 Native 环境并设置运行时环境变量（见 RT-012） | `native/run.sh`、`native/setup.sh` | active | 2026-12-14 |
-| SC-003 | `native/run.sh` | Native 运行入口：`selfcheck / pytest / shell / run -- <cmd>` | 开发/验收 | active | 2026-12-14 |
 | SC-004 | `docker/Dockerfile` | 镜像定义：apt 依赖 → micromamba → conda 环境 → pip 三层 → 拷贝 `checks/ sim/ harness/` → 构建期冒烟 | 镜像构建 | active | 2026-12-14 |
 | SC-005 | `docker/build.sh` | 构建镜像并落日志到 `runs/_build/` | 本地/CI | active | 2026-12-14 |
 | SC-006 | `docker/start.sh` | 容器运行入口：挂载与资源参数（RT-005..009），模式 `shell / selfcheck / run` | 评测/验收 | active | 2026-12-14 |
-| SC-007 | `env/environment.yml` | conda 层依赖：python 3.11、pymeep、numpy、scipy、matplotlib、h5py、pandas、scikit-image、pytest | `native/setup.sh`、镜像 | active | 2026-12-14 |
-| SC-008 | `env/requirements-core.txt` | pip 核心层：torch、torchvision、matplotlib | 镜像 / native | active | 2026-12-14 |
-| SC-009 | `env/requirements-optics.txt` | 可选光学交叉验证层：grcwa、miepython（失败不阻断构建） | 镜像 / native | active | 2026-12-14 |
-| SC-010 | `env/requirements-agent.txt` | agent 脚手架层：mini-swe-agent、litellm | 镜像 / native | active | 2026-12-14 |
-| SC-011 | `env/versions.txt` | 版本锁定记录（micromamba list + pip freeze），由 `make versions` 生成 | 复现有据 | active | 2026-12-14 |
-| SC-012 | `Makefile` | 常用任务：`env / check / selfcheck / image / audit / versions / clean` | 开发/CI | active | 2026-12-14 |
+| SC-007 | `env/environment.yml` | conda 层依赖：python 3.11、pymeep、numpy、scipy、matplotlib、h5py、pandas、scikit-image、pytest | 镜像 | active | 2026-12-14 |
+| SC-008 | `env/requirements-core.txt` | pip 核心层：torch、torchvision、matplotlib | 镜像 | active | 2026-12-14 |
+| SC-009 | `env/requirements-optics.txt` | 可选光学交叉验证层：grcwa、miepython（失败不阻断构建） | 镜像 | active | 2026-12-14 |
+| SC-010 | `env/requirements-agent.txt` | agent 脚手架层：mini-swe-agent、litellm | 镜像 | active | 2026-12-14 |
+| SC-011 | `env/versions.txt` | 版本锁定记录（micromamba list + pip freeze） | 复现有据 | active | 2026-12-14 |
 | SC-013 | `checks/lib/meep_checks.py` | 自检共用测量库：`get_ez_xy`、`profile_at_x`、`spectrum_y`、`amp_at`、`measure_fresnel_flux` | 全部自检、`test_lib.py` | active | 2026-12-14 |
-| SC-014 | `checks/test_lib.py` | 3 个 FFT 记账单元测试（已知 `k_y`、`m=0` 保留、指数衰减拟合） | `make check`、CI | active | 2026-12-14 |
-| SC-015 | `checks/selfcheck/run_all.py` | 自检编排：依次跑 5 项，输出 JSON、耗时、返回码 | `make selfcheck`、`docker/start.sh`、CI | active | 2026-12-14 |
+| SC-014 | `checks/test_lib.py` | 3 个 FFT 记账单元测试（已知 `k_y`、`m=0` 保留、指数衰减拟合） | CI | active | 2026-12-14 |
+| SC-015 | `checks/selfcheck/run_all.py` | 自检编排：依次跑 5 项，输出 JSON、耗时、返回码 | `docker/start.sh`、CI | active | 2026-12-14 |
 | SC-016 | `checks/selfcheck/_README.py` | 自检模块的输出契约说明（`run() -> {name, passed, metric, tolerance, detail}`） | 文档 | active | 2026-12-14 |
 | SC-017 | `checks/selfcheck/check_units.py` | 验签 1：真空驻波节点间距 = λ/2，标定归一化单位（λ=1/f），容差 1% | `run_all.py` | active | 2026-12-14 |
 | SC-018 | `checks/selfcheck/check_fresnel.py` | 验签 2：半空间正入射反射率 vs Fresnel，两趟通量法，容差 3% | `run_all.py` | active | 2026-12-14 |
@@ -108,7 +101,7 @@
 | SC-032 | `tasks/L1/README.md` | L1 分辨率校准题目规格：5 个 module、输入、输出、P1–P3 协议、两道判分门、反污染 | 任务设计/判分 | active | 2026-12-22 |
 | SC-033 | `tasks/L1/manifest.example.json` | L1 实例清单示例：pilot（1 seed × 5 modules = 5）与 pool（5 seeds × 5 = 25） | `tasks/generate.py`（待建） | active | 2026-12-22 |
 | SC-034 | `harness/measure_resolution.py` | L1 宿主侧参考测量：P1 双点谷峰比/阶梯插值、P2 条纹矩形⊗高斯 FWHM、P3 PSF 径向 MTF 截断 | 判分 | active | 2026-12-22 |
-| SC-035 | `checks/test_resolution.py` | 上述测量的解析验证（双高斯闭式、Gaussian PSF 的 OTF 闭式、矩形⊗高斯闭式、边界/非法输入），15 用例 | `./native/run.sh pytest`、CI | active | 2026-12-22 |
+| SC-035 | `checks/test_resolution.py` | 上述测量的解析验证（双高斯闭式、Gaussian PSF 的 OTF 闭式、矩形⊗高斯闭式、边界/非法输入），15 用例 | `GPUS=none ./docker/start.sh run -- python -m pytest /opt/abbeladder/checks`、CI | active | 2026-12-22 |
 | SC-036 | `tasks/capability-audit/README.md` + `manifest.example.json` | Part 1 能力审计（未冻版）：Q1–Q2 题面、F1–F5 探针说明、统一 `verdict.json` 契约；不含答案锚点 | 题目设计 | active（draft） | 2026-12-22 |
 
 ---

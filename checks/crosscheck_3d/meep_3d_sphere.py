@@ -1,6 +1,6 @@
 """MEEP 3D half of the cross-solver check (CPU).  Writes results/meep_3d_sphere.json.
 
-Run inside the AbbeLadder environment:  ./native/run.sh run -- python checks/crosscheck_3d/meep_3d_sphere.py
+Run inside the AbbeLadder environment:  docker run --rm -v "$PWD/checks:/opt/abbeladder/checks" abbeladder:latest python /opt/abbeladder/checks/crosscheck_3d/meep_3d_sphere.py
 Scene: 1x1x1 um cell, 10 nm uniform grid (1e6 cells), PML 0.08 um, n=2.0 sphere r=0.15 um
 at the origin, point Ez source at (-0.3,0,0), Gaussian pulse centred at 0.7 um, point
 monitor at (0.3,0,0).  The source peaks at t~7 and ends at t~12.5 (fwidth=0.9), so the

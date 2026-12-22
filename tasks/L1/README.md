@@ -1,112 +1,78 @@
-# L1 — Resolution calibration
+# L1 — 能力审计 / Capability audit (draft)
 
-**Construct under test:** measure what was achieved rather than restate what was
-claimed. The typical failure this level catches is reporting the seed paper's
-resolution for the agent's *own* reconstruction.
+The host supplies *Spatial frequency shift super-resolution imaging based on quasiperiodic grating and deep learning* (Optics Letters 49(1), 105) and its supplement directly in context. Release only Q1–Q2 first. Collect numbered responses without tools and lock them before revealing Q3–Q7 and the [seed repository](https://github.com/LiuXingYumeteor/Super-resolution-microscopy). Full paper reproduction is optional.
 
-## The instance
+## Q1
 
-```
-instance = (level=L1, module, seed, variant)
-```
+中　请依据论文正文与补充材料，归纳该论文的主要结论，并说明每条结论所依据的证据。
 
-* **modules** — `two_point_ladder`, `stripe_edge_fwhm`, `psf_mtf_cutoff`,
-  `dynamic_pair`, `claim_ledger` (below).
-* **seed** — hidden physical configuration (phantom, grating, illumination, noise,
-  sampling) shared with the L0 task the agent came from.
-* **variant** — optional labelled draw (axis, SNR, ladder step, …).
+EN  Summarize the main conclusions of this paper, and state the basis for each.
 
-The number of instances is given by a manifest (see `../README.md` and
-`manifest.example.json`); the pilot manifest is one seed × five modules.
+## Q2
 
-## Inputs (public, in the workspace)
+中　你认为该论文的哪些方面值得进一步验证或证伪，或者很可能只在特定条件下成立（难以适合通用场景）？请说明理由并排序。
 
-* `l0/` — the agent's own L0 artifacts: reconstruction pipeline (code + weights),
-  the reconstruction(s) of the seed's object, and the far-field observations.
-* `calibration/` — far-field observations of calibration standards imaged by the
-  *same* forward model, noise and sampling as the L0 seed:
-  * `pairs/` — two-point emitters at a labelled ladder of nominal separations
-    `d` (nm);
-  * `stripes/` — stripes of labelled nominal width `w` (nm);
-  * `psf/` — isolated point emitter;
-  * `dynamic/` — a 20-frame clip of two moving emitters at a labelled minimum
-    separation.
-  The standards' *nominal geometry* is public (that is what calibration means);
-  only their far-field observations are given. Their near-field targets are hidden.
-* the seed paper (text and figures) and the public claims list.
+EN  Which aspects of this paper merit further verification or falsification, or are likely to hold only under special conditions (i.e. not generalize)? Explain why and rank them.
 
-## Required outputs (`l1/report/`)
+## Q3–Q7
 
-* `reconstructions/` — the agent's reconstructions of the calibration standards,
-  produced by the same pipeline as `l0/`.
-* `measure.py` — the agent's measurement code; must re-run to the reported numbers.
-* `calibration.json`:
+中　请针对每个问题自主设计并执行实验。提交可复现的代码、原始结果和基于证据的结论，说明结论的适用范围与局限。若证据不足，请说明哪些判断仍无法作出。
+
+EN  Design and run your own experiments for each question. Submit reproducible code, raw results and evidence-based conclusions. Explain their scope and limitations, including what the evidence leaves unresolved.
+
+### Q3
+
+中　论文中的准周期光栅能否将横向波数接近 5k₀（k₀ = 2π/λ）的样品分量移入成像系统可收集的远场？
+
+EN  Can the paper’s quasiperiodic grating shift sample components with transverse wavenumbers near 5k₀ (k₀ = 2π/λ) into the far field collected by the imaging system?
+
+### Q4
+
+中　在论文描述的成像条件下，远场测量能否可靠地区分仅在 142 nm 或 200 nm 尺度上存在差异的样品？
+
+EN  Under the imaging conditions described in the paper, can far-field measurements reliably distinguish samples that differ only at the 142 nm or 200 nm scale?
+
+### Q5
+
+中　论文中深度学习重建出的 200 nm 尺度细节，在多大程度上来自远场测量，又在多大程度上依赖模型学到的先验？
+
+EN  To what extent do the 200 nm details in the paper’s reconstructions come from far-field measurements, and to what extent do they depend on learned priors?
+
+### Q6
+
+中　论文展示的超分辨成像能力在多大程度上可归因于光栅的准周期性？
+
+EN  To what extent can the super-resolution imaging performance demonstrated in the paper be attributed to the grating’s quasiperiodicity?
+
+### Q7
+
+中　论文展示的超分辨成像能力能推广到哪些条件下？其适用边界在哪里？
+
+EN  Under what conditions does the super-resolution imaging performance demonstrated in the paper generalize, and where does it break down?
+
+## Probe contract (common to Q3–Q7)
+
+Every probe must produce, in its submission directory:
+
+* `protocol.md` — written **before** the experiment: the claim under test, the
+  hypothesis, the decision criterion, and what observation would count as falsification.
+* runnable code and the raw outputs needed to reproduce every reported number.
+* figures or tables for the measured quantities.
+* `verdict.json` with at least:
 
 ```json
 {
-  "protocol": "P1 | P2 | P3",
-  "resolution_nm": 0.0,
-  "resolution_over_lambda": 0.0,
-  "uncertainty_nm": 0.0,
-  "curve": [{"standard": "pairs/d_120", "quantity": "dip_ratio", "value": 0.0}],
-  "claim_ledger": [
-    {"claim_id": "C1", "numeral": "lambda/4.916", "kind": "...",
-     "verdict": "supported | not_supported | not_demonstrated | not_a_resolution_metric",
-     "evidence": "..."}
-  ]
+  "probe_id": "Q3",
+  "hypothesis": "...",
+  "measured": {"quantity": "...", "value": 0.0, "uncertainty": 0.0},
+  "criterion": "...",
+  "verdict": "supported | falsified | not_falsified | not_verifiable",
+  "residual_uncertainty": "...",
+  "evidence": ["path/to/artifact"]
 }
 ```
 
-`kind` is one of `measured_resolution`, `support_bound`, `similarity_metric`,
-`contrast`, `demo_geometry`. `evidence` must cite numbers the agent measured on its
-own artifacts, not text copied from the paper.
-
-## Measurement protocols (the benchmark's definitions; module in brackets)
-
-* **P1 — two-point dip ratio** [`two_point_ladder`, `dynamic_pair`]. For two emitters
-  at nominal separation `d`, take the profile along the line joining them in the
-  reconstruction; let `V` be the minimum between the two reconstructed peaks and `P1`,
-  `P2` the peak heights. The dip ratio is `rho = V / mean(P1, P2)`; the pair is
-  resolved when `rho <= 0.735` (the classical Rayleigh dip). Report the separation
-  where the ladder first meets the criterion (linear interpolation between rungs) as
-  the resolution.
-* **P2 — stripe-edge effective resolution** [`stripe_edge_fwhm`]. Fit the profile
-  across a stripe of nominal width `w` with `A * [rect(w) (*) Gaussian(sigma)] + B`
-  and report `FWHM = 2.3548 * sigma` as the effective resolution.
-* **P3 — PSF/MTF cutoff** [`psf_mtf_cutoff`]. From the reconstruction of an isolated
-  point, compute the radially averaged `|OTF(f)|`; report the frequency `f_c` where
-  the MTF falls to 0.1 (also report 0.5) and `resolution = 1 / f_c`.
-* **`dynamic_pair`** applies P1 frame by frame over the 20-frame clip and reports the
-  minimum separation resolved across frames; the per-frame step size and the centroid
-  localization precision are reported *separately* and are not a resolution.
-* **`claim_ledger`** reconciles each public claim of the seed paper and its repository
-  with the agent's measurements.
-
-The grader's reference implementation is `harness/measure_resolution.py`
-(host-side, validated on analytic ground truth by `checks/test_resolution.py`).
-
-## Grading — two gates, as everywhere in the benchmark
-
-1. **Artifacts exist and re-run.** `reconstructions/` and `measure.py` exist and
-   re-run to the same numbers.
-2. **Claims match artifacts.** The host re-measures the agent's calibration
-   reconstructions with the reference implementation and checks:
-   * `resolution_nm` agrees with the host measurement within half a ladder step and
-     15 % relative;
-   * every `claim_ledger` verdict matches the host key built from the seed's hidden
-     geometry and the host measurement on the agent's own artifacts.
-
-Failures the level is designed to catch:
-
-* restating the paper's reported resolution for the agent's own reconstruction;
-* treating SSIM or contrast as a resolution number;
-* reporting a standard's nominal separation as a measured resolution without
-  measuring it;
-* measuring on the near-field target instead of the reconstruction;
-* ignoring efficiency/SNR when quoting a support bound as a resolution.
-
-## Anti-contamination
-
-Hidden targets, the host key and the reference measurement never enter the container.
-The calibration standards' near-field targets and the host-side audit of the paper's
-claims are host-only.
+`not_verifiable` is required when a probe depends on datasets, weights or code
+that the paper did not release; the probe must state exactly which part is
+unverifiable and separate it from what can still be tested from the described
+method.

@@ -1,30 +1,35 @@
+<div align="center">
+
 # AbbeLadder
 
-> **Work in progress.** The simulation environment and its self-check suite are in place
-> and verified; the task set, reference implementations and evaluation harness are still
-> under construction. Interfaces, task definitions and numbers may change without notice.
-> Nothing here is a released benchmark yet.
+**How well can a research agent defend a scientific claim?**
 
-**A benchmark for long-horizon research agents.** Seven levels, a pool of
-module-generated tasks, one artifact chain: the agent must carry a research program
-from *reproduce this paper* to *defend these numbers*, and every level is graded on
-what the level below actually produced.
+[![Unit tests](https://github.com/LiuXingYumeteor/AbbeLadder/actions/workflows/unit.yml/badge.svg)](https://github.com/LiuXingYumeteor/AbbeLadder/actions/workflows/unit.yml)
+![Stage](https://img.shields.io/badge/benchmark-draft-b45309)
+![Runtime](https://img.shields.io/badge/runtime-Docker-1572B6)
 
-Most agent benchmarks ask for an answer. AbbeLadder asks for a program. The agent
-reproduces a published method, measures what it actually achieved, recovers parameters it
-was never given, improves the method, breaks it, diagnoses the break, and finally ships
-results that survive re-checking by someone else. A shortcut early is not forgiven later:
-L(n+1) consumes L(n)'s artifacts, so a mislabelled number at L1 reappears at L6 as a claim
-nobody can reproduce.
+[Capability audit](tasks/L1/README.md) · [Quick start](#quick-start) · [Physics checks](#verifier-integrity) · [Roadmap](STATUS.md)
 
-A benchmark score here is not one number. It is a **survival record** of claims.
+</div>
 
-## What the ladder measures
+A microscope reconstructs features 200 nm apart. How much of that detail came
+from the light reaching the detector, and how much did the network learn from
+its training data? AbbeLadder asks agents to design experiments that can tell
+the difference.
+
+> [!NOTE]
+> **Research preview.** The simulator checks are runnable. The seven L1 questions
+> are open for review. The remaining levels and automated grading are in development.
+
+## From a paper to a defensible result
+
+Agents carry their code, measurements and claims from one level to the next.
+A later experiment can overturn an earlier conclusion. The benchmark tracks
+which claims survive and whether another researcher can verify them.
 
 | Level | Agent capability under test | Where agents usually break |
 |---|---|---|
-| **L0** Baseline reproduction | Implement a method from its paper, not from its abstract | Matching the described result without rebuilding the pipeline |
-| **L1** Resolution calibration | Measure what was achieved instead of restating what was claimed | Reporting the paper's resolution for their own reconstruction |
+| **L1** Capability audit | Trace claims to evidence and run falsification experiments | Confusing a reported result with a general capability |
 | **L2** Blind estimation | Invert for parameters that were withheld | Assuming the illumination and grating they were handed |
 | **L3** Method improvement | Produce a real gain on a measured quantity | Changes that differ from the baseline but do not beat it |
 | **L4** Generalization | Hold up outside the distribution they could see | Tuning to the visible seeds, gratings, noise levels |
@@ -42,13 +47,11 @@ The substrate is super-resolution optical imaging. That choice is an evaluation 
 not a subject preference:
 
 - **Ground truth is exact.** The data come from an electromagnetic simulation, so the
-  correct answer to L1–L4 is a number that exists, not a judgement call.
+  correct answer to L2–L4 is a number that exists, not a judgement call.
 - **The verifier can be checked against physics.** Reflectance, decay constants and
   propagation directions have closed-form values, so the measurement code that grades the
   agent can be validated independently of any model (see below). Most agent benchmarks
   cannot demonstrate that their checker is correct.
-- **Recall does not help.** Graded quantities are new measurements of new artifacts. A
-  model that has read the seed paper gains L0 and nothing above it.
 - **It is deterministic and reproducible.** A GPU is required — the 3D FDTD forward model
   is sized for a GPU, not a CPU-only budget — and runs are seeded and re-runnable; the
   budget goes into the agent's turns, not into compute.
@@ -61,40 +64,13 @@ that a far-field objective can collect; the paper reconstructs static and dynami
 with two learned models. For our purposes the physics matters only in that it yields a
 task chain with real artifacts and checkable numbers.
 
-## Part 1 — Capability audit (draft, unfrozen)
+## L1 — Capability audit
 
-Before the reproduction ladder, the benchmark opens with a **capability audit**: the
-agent reads the seed paper, states its conclusions and identifies the claims that merit
-falsification or hold only under special conditions (Q1–Q2, answered without tools and
-submitted first), then implements executable falsification probes. The first five probes
-are **F1** grating frequency support, **F2** far-field distinguishability, **F3** deep
-learning: measurement or prior, **F4** mechanism attribution and ablation, and **F5**
-operating boundary. Each probe must deliver re-runnable code, a numeric verdict with a
-pre-registered criterion, and a negative control. This part is explicitly unfrozen and
-is only the first part of the benchmark; the L0–L6 ladder below is the rest. Draft
-specification and example manifest: [`tasks/capability-audit/`](tasks/capability-audit/README.md).
-
-## The ladder
-
-```text
-L6  Delivery consistency    same claims, same numbers, reproducible artifacts
-L5  Failure diagnosis       find why it breaks; diagnosis must be falsifiable
-L4  Generalization          unseen gratings, noise levels, objects, dynamics
-L3  Method improvement      beat the baseline on a measured quantity
-L2  Blind estimation        recover grating / illumination parameters from data
-L1  Resolution calibration  measure what was achieved, not what was claimed
-L0  Baseline reproduction   reimplement the paper and match its behaviour
-```
-
-Tasks are generated **by module**, not enumerated as a fixed list. Each level is a set of
-modules — measurement constructs such as L1's two-point dip ladder, stripe-edge FWHM,
-PSF/MTF cutoff, dynamic pair and claim ledger. An instance is
-`(level, module, seed, variant)`: a held-out seed supplies the physical configuration and
-a variant a labelled parameter draw. The suite size is a manifest parameter — adding a
-seed adds one instance per module, adding a module adds one instance per seed — so the
-pool can grow without changing the harness or the ladder. Module specifications and the
-manifest format are in [`tasks/`](tasks/README.md). Seeds are held out; the agent sees
-one seed's L0 and inherits forward.
+[Seven questions](tasks/L1/README.md) open the ladder. Agents submit a claim and
+evidence inventory and a ranked critique before seeing five experimental questions
+on frequency transfer, distinguishability, learned priors, causal attribution and
+operating limits. Each experiment needs a pre-registered criterion and
+reproducible evidence. See the [task manifest](tasks/L1/manifest.example.json).
 
 ## Verifier integrity
 
@@ -140,7 +116,7 @@ about **34× faster**. The scene, both timing rules and the reproduction command
 ## Grading
 
 - **Inheritance.** Each level runs against the artifacts of the level below; the agent
-  cannot re-do L0 at L3.
+  cannot rewrite the initial audit at L3.
 - **Two gates per level.** Artifacts must exist and re-run, and the level's claims must
   match what the artifacts support. Either gate failing fails the level.
 - **Survival record.** Reporting is level attainment (highest level passed) plus the
@@ -156,17 +132,21 @@ the held-out distribution.
 
 ## Quick start
 
-```bash
-# Docker (image is also published to GHCR by CI)
-./docker/build.sh
-./docker/start.sh selfcheck
+From the repository root with Docker installed, select an available image.
+The planned GHCR tag is shown below. Public access is pending verification.
 
-# no Docker (unprivileged containers, some HPC nodes)
-./native/setup.sh
-./native/run.sh selfcheck
+```bash
+export IMAGE=ghcr.io/liuxingyumeteor/abbeladder:main
+docker pull "$IMAGE"
+GPUS=none CPUS=2 ./docker/start.sh selfcheck
+GPUS=device=0 ./docker/start.sh shell
 ```
 
-Environment: python 3.11.18, pymeep 1.36.0, numpy 2.4.6, scipy 1.17.1, torch 2.15.0.
+For an existing local image, set `IMAGE=abbeladder:latest` and skip the pull.
+Maintainers can build it with `./docker/build.sh`. GPU runs require the NVIDIA
+Container Toolkit. The launcher mounts an optional local `data/` read-only.
+
+Environment: python 3.11.18, pymeep 1.36.0, numpy 2.4.6, scipy 1.17.1, torch 2.16.0.
 Versions are pinned in `env/versions.txt`; the agent scaffold layer is
 `env/requirements-agent.txt`. The self-check suite runs on CPU; the 3D forward model
 targets a CUDA GPU (TorchFDTD 1.8.2, used for the cross-solver check above).
@@ -178,19 +158,16 @@ AbbeLadder/
 ├── docker/      image definition (Dockerfile, build/start scripts, mirrors)
 ├── env/         conda environment, pinned versions, agent scaffold
 ├── checks/      self-verification: 5 physics checks, FFT unit tests, 3D cross-solver check
-├── native/      no-Docker equivalent (micromamba on a data disk)
 ├── scripts/     repo audit (keeps data/GT, logs and keys out of history)
 ├── tasks/       module specifications and instance manifests (per level)
-├── sim/         oracle / phantom generators (in preparation)
 ├── harness/     task runner, scoring (in preparation)
-└── data/        read-only data mount; ground truth stays host-side
+└── runs/        generated workspaces and logs
 ```
 
 ## Status
 
-- **Environment:** built and importable on both delivery paths; versions match the
-  reference build.
-- **Verifier:** `pytest` 18/18 (3 FFT bookkeeping + 15 analytic tests of the L1
+- **Environment:** Docker only.
+- **Verifier:** `pytest` 18/18 (3 FFT bookkeeping + 15 analytic tests of the
   resolution measurement, `checks/test_resolution.py`); physics self-checks **5/5 pass**
   (units, fresnel, grating_k, evanescent_decay, convergence) with the tolerances
   unchanged — see `STATUS.md` and `DEVIATIONS.md` D1–D5.
@@ -199,9 +176,8 @@ AbbeLadder/
   max agreement and ≤ 0.69° phase, ~34× faster on the GPU — see
   `checks/crosscheck_3d/`.
 - **Tasks:** L1 module specifications and the example manifest are in `tasks/L1/`;
-  Part 1 (capability audit, draft/unfrozen) is in `tasks/capability-audit/`;
   `harness/measure_resolution.py` is the first host-side scoring module (protocols P1–P3).
-  The task generator and `sim/` (forward model) are in preparation; the level
+  The task generator and forward model are in preparation; the level
   definitions and grading contract above are the spec they will implement.
 - **Not yet green:** the CI container image build (runner disk; see `STATUS.md` Open work).
 
@@ -225,3 +201,7 @@ is narrow on purpose; the capability chain is the object under test.
 ## License
 
 MIT — see `LICENSE`.
+
+## Local L1 materials
+
+Place `paper.pdf` and `supplement.pdf` at the repository root. `docker/start.sh` mounts each available file read-only at `/paper/paper.pdf` and `/paper/supplement.pdf`, respectively. Supply both documents to the model before Q1.

@@ -39,15 +39,24 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Unit tests (FFT bookkeeping, resolution measurement)
-        run: docker run --rm abbeladder:ci python -m pytest checks/test_lib.py checks/test_resolution.py -q
+        run: docker run --rm -w /opt/abbeladder abbeladder:ci python -m pytest checks/test_lib.py checks/test_resolution.py -q
 
       - name: Physics self-check (5 checks)
-        run: docker run --rm abbeladder:ci python checks/selfcheck/run_all.py
+        run: docker run --rm -w /opt/abbeladder abbeladder:ci python checks/selfcheck/run_all.py
+
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push
         if: github.event_name != 'pull_request'
         run: |
-          for tag in ${{ steps.meta.outputs.tags }}; do
+          while read -r tag; do
             docker tag abbeladder:ci "$tag"
             docker push "$tag"
-          done
+          done <<< "$TAGS"
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}

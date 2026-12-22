@@ -45,7 +45,7 @@ Outside the core band the runs still agree at the 1–3 % level (0.5 µm: 2.5 %,
 
 ```bash
 # MEEP half (about 3 min on one CPU process)
-./native/run.sh run -- python /root/autodl-tmp/AbbeLadder/checks/crosscheck_3d/meep_3d_sphere.py
+docker run --rm -v "$PWD/checks:/opt/abbeladder/checks" abbeladder:latest python /opt/abbeladder/checks/crosscheck_3d/meep_3d_sphere.py
 
 # TorchFDTD half (about 5 s on the GPU; separate venv, not the pinned env)
 /root/autodl-tmp/torchfdtd-env/bin/python checks/crosscheck_3d/torchfdtd_3d_sphere.py

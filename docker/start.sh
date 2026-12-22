@@ -14,6 +14,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="${IMAGE:-abbeladder:latest}"
+# 共享机上必须显式限资源，否则 --gpus all 会把宿主机所有卡都映射进容器，
+# --cpus $(nproc) 会把整机 CPU 吃满：
+#   GPUS="device=0" CPUS=8 SHM=8g ./docker/start.sh selfcheck
+GPUS="${GPUS:-all}"
+CPUS="${CPUS:-$(nproc)}"
+SHM="${SHM:-16g}"
 MODE="${1:-shell}"
 shift || true
 
@@ -26,14 +32,30 @@ if [ -d "$ROOT/data" ]; then
   DATA_MOUNT=(-v "$ROOT/data:/data:ro")
 fi
 
+# Local L1 reading materials
+paper_args=()
+if [[ -f "$ROOT/paper.pdf" ]]; then
+  paper_args+=(-v "$ROOT/paper.pdf:/paper/paper.pdf:ro")
+fi
+if [[ -f "$ROOT/supplement.pdf" ]]; then
+  paper_args+=(-v "$ROOT/supplement.pdf:/paper/supplement.pdf:ro")
+fi
+
+gpu_args=()
+if [[ "$GPUS" != none ]]; then
+  gpu_args=(--gpus "$GPUS")
+fi
+
 common_args=(
+  "${paper_args[@]}"
   --rm
-  --gpus all
-  --shm-size=16g
-  --cpus "$(nproc)"
+  "${gpu_args[@]}"
+  --shm-size="$SHM"
+  --cpus "$CPUS"
   "${DATA_MOUNT[@]}"
   -v "$ROOT/checks:/opt/abbeladder/checks:ro"
-  -v "$ROOT/sim:/opt/abbeladder/sim:ro"
+  -e PYTHONPATH=/opt/abbeladder
+  -v "$ROOT/harness:/opt/abbeladder/harness:ro"
   -v "$RUN_DIR/workspace:/workspace"
   -v "$RUN_DIR/logs:/logs"
   -w /workspace

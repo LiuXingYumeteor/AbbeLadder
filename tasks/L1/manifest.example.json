@@ -1,28 +1,21 @@
 {
-  "schema": "abbeladder/manifest/v0",
-  "level": "L1",
+  "status": "draft-unfrozen",
   "modules": [
-    "two_point_ladder",
-    "stripe_edge_fwhm",
-    "psf_mtf_cutoff",
-    "dynamic_pair",
-    "claim_ledger"
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "Q7"
   ],
-  "pools": {
-    "pilot": {
-      "seeds": ["pilot"],
-      "note": "one seed x five modules = 5 instances; brings the generator, grader and reference solver up"
-    },
-    "pool": {
-      "seeds": ["seed-01", "seed-02", "seed-03", "seed-04", "seed-05"],
-      "note": "five hidden seeds x five modules = 25 instances; evaluation samples from this pool"
-    }
-  },
-  "sampling": {
-    "default": "all-instances-in-pool",
-    "optional": {"per_module": 0, "seed": 0}
-  },
-  "instance_count_rule": "len(seeds) * len(modules) * len(variants_of_module)",
-  "variants": {},
-  "seeds_location": "data/seeds/<seed>/{public,private}  (host-side, never in the repo)"
+  "seeds": [
+    "seed-paper-ol49-105"
+  ],
+  "variants": [
+    "default"
+  ],
+  "instance_count_rule": "one instance per (module, seed, variant); modules and seeds are lists, the count is not fixed",
+  "ordering": "Lock Q1 and Q2 without tools before revealing Q3 through Q7.",
+  "level": "L1"
 }

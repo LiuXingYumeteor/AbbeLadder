@@ -18,18 +18,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY docker/pip.conf /etc/pip.conf
 
 # ------------------------------------------------------------------ micromamba
-# 构建期下载固定版本（官方 tarball 内路径为 bin/micromamba）。
-# 不把 19MB 二进制放进 git：仓库保持 ~1MB，cloning 和 CI 都轻。
-# 若目标网络访问 micro.mamba.pm 太慢，可预先下载后改用:
-#   COPY docker/vendor/bin/micromamba /usr/local/bin/micromamba
-ARG MICROMAMBA_TAG=latest
-RUN curl -Ls -o /tmp/mm.tar.bz2 \
-        "https://micro.mamba.pm/api/micromamba/linux-64/${MICROMAMBA_TAG}" \
- && mkdir -p /tmp/mm \
- && tar -xjf /tmp/mm.tar.bz2 -C /tmp/mm \
- && install -m 0755 /tmp/mm/bin/micromamba /usr/local/bin/micromamba \
- && rm -rf /tmp/mm /tmp/mm.tar.bz2 \
- && micromamba --version
+COPY --from=mambaorg/micromamba:2.10.0 /bin/micromamba /usr/local/bin/micromamba
+RUN chmod +x /usr/local/bin/micromamba && micromamba --version
 
 # conda 走清华镜像（anaconda.org 实测慢约 9 倍）
 COPY docker/condarc /root/.condarc
@@ -62,7 +52,6 @@ RUN pip install --no-cache-dir -r /tmp/requirements-optics.txt || \
 
 # ------------------------------------------------------------------ harness
 COPY checks  /opt/abbeladder/checks
-COPY sim     /opt/abbeladder/sim
 COPY harness /opt/abbeladder/harness
 
 # ------------------------------------------------------------------ 构建期冒烟
@@ -78,5 +67,6 @@ except Exception as e:  # noqa: BLE001
     print(f"[build][warn] torch import failed: {e}")
 PY
 
+ENV PYTHONPATH=/opt/abbeladder
 WORKDIR /workspace
 CMD ["/bin/bash"]

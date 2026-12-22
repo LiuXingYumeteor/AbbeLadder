@@ -26,3 +26,6 @@ env/versions.txt.lock.bak
 
 # ---- vendored binary: fetched at build time, not tracked (19MB) ----
 docker/vendor/bin/
+
+/paper.pdf
+/supplement.pdf
