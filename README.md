@@ -97,10 +97,11 @@ Plus unit tests that pin down the FFT bookkeeping those checks rely on.
 > **Design rule:** no simulation score is interpreted before the self-check passes. Fix the
 > measurement, never the threshold.
 
-Two checks currently fail against their analytic values and are documented rather than
-tolerated — the defects, the numbers, and the rejected fixes are in
-[`DEVIATIONS.md`](DEVIATIONS.md). Under this rule the environment is **not yet scoring**,
-which is the correct state for it to be in.
+All five checks now reproduce their analytic values, **5/5 passed**, with the tolerances
+untouched. The two that failed did so for one root cause (the y boundary was not
+periodic, so the incident wave carried oblique components); the defects, the numbers and
+the rejected fixes are in [`DEVIATIONS.md`](DEVIATIONS.md) D1–D5. Under the design rule
+the environment is **now scoring-capable**; the task set is what is still being built.
 
 ### Cross-solver validation
 
@@ -112,6 +113,8 @@ about **34× faster**. The scene, both timing rules and the reproduction command
 [`checks/crosscheck_3d/`](checks/crosscheck_3d/README.md).
 
 ![MEEP vs TorchFDTD 3D cross-solver validation](checks/crosscheck_3d/figures/transfer_function.png)
+
+![Wall time per 3D run: MEEP CPU vs TorchFDTD GPU](checks/crosscheck_3d/figures/timing.png)
 
 ## Grading
 
@@ -144,7 +147,8 @@ the held-out distribution.
 
 Environment: python 3.11.18, pymeep 1.36.0, numpy 2.4.6, scipy 1.17.1, torch 2.15.0.
 Versions are pinned in `env/versions.txt`; the agent scaffold layer is
-`env/requirements-agent.txt`.
+`env/requirements-agent.txt`. The self-check suite runs on CPU; the 3D forward model
+targets a CUDA GPU (TorchFDTD 1.8.2, used for the cross-solver check above).
 
 ## Layout
 
@@ -152,7 +156,7 @@ Versions are pinned in `env/versions.txt`; the agent scaffold layer is
 AbbeLadder/
 ├── docker/      image definition (Dockerfile, build/start scripts, mirrors)
 ├── env/         conda environment, pinned versions, agent scaffold
-├── checks/      self-verification: 5 physics checks + FFT unit tests
+├── checks/      self-verification: 5 physics checks, FFT unit tests, 3D cross-solver check
 ├── native/      no-Docker equivalent (micromamba on a data disk)
 ├── scripts/     repo audit (keeps data/GT, logs and keys out of history)
 ├── sim/         oracle / phantom generators (in preparation)
@@ -164,10 +168,16 @@ AbbeLadder/
 
 - **Environment:** built and importable on both delivery paths; versions match the
   reference build.
-- **Verifier:** `pytest` 3/3 on the FFT bookkeeping; 3 of 5 physics checks reproduce their
-  analytic values, 2 do not — see `DEVIATIONS.md`. No scoring happens until all five pass.
+- **Verifier:** `pytest` 3/3 on the FFT bookkeeping; physics self-checks **5/5 pass**
+  (units, fresnel, grating_k, evanescent_decay, convergence) with the tolerances
+  unchanged — see `STATUS.md` and `DEVIATIONS.md` D1–D5.
+- **Oracle validation:** the 3D forward model is cross-checked against a second
+  independent solver, MEEP 1.36 (CPU) vs TorchFDTD 1.8.2 (GPU): 0.07 % median / 1.8 %
+  max agreement and ≤ 0.69° phase, ~34× faster on the GPU — see
+  `checks/crosscheck_3d/`.
 - **Tasks:** the 30-task chain is being generated; `sim/` and `harness/` are placeholders.
   The level definitions and grading contract above are the spec they will implement.
+- **Not yet green:** the CI container image build (runner disk; see `STATUS.md` Open work).
 
 ## Positioning
 
