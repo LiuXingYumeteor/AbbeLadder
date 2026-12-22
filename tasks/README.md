@@ -6,7 +6,9 @@ Task instances are **generated**, not enumerated. A task is a 4-tuple
 instance = (level, module, seed, variant)
 ```
 
-* **level** — L1…L6 (the construct under test; see the root `README.md`).
+* **level** — L1…L6 (the construct under test; see the root `README.md`). The
+  capability audit is a separate part before the ladder (`capability-audit/README.md`,
+  draft/unfrozen).
 * **module** — one measurement construct inside a level, e.g. L1's two-point dip ladder,
   stripe-edge FWHM, PSF/MTF cutoff, dynamic pair, claim ledger (L1 has five; see
   `L1/README.md`).
@@ -42,6 +44,9 @@ tasks/
 ├── <level>/
 │   ├── README.md              level/module specification (public, no answers)
 │   └── manifest.example.json  example instance manifest
+├── capability-audit/          Part 1 draft (unfrozen): Q1–Q2 triage + F1–F5 probes
+│   ├── README.md
+│   └── manifest.example.json
 └── generate.py                (planned) expands a manifest into instance directories
 ```
 

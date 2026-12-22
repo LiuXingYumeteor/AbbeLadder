@@ -11,6 +11,8 @@ changes; keep `DEVIATIONS.md` for *why* a number differs from the reference manu
 - `pytest checks/test_lib.py` → 3 passed (FFT bookkeeping);
   `pytest checks/test_resolution.py` → 15 passed (analytic tests of the L1 resolution
   measurement: two-point dip, stripe-edge FWHM, PSF/MTF cutoff; `harness/measure_resolution.py`).
+- Part 1 (capability audit, **draft/unfrozen**) in `tasks/capability-audit/`:
+  Q1–Q2 triage and F1–F5 executable falsification probes; no answer anchors in repo.
 - L1 (resolution calibration) specification in `tasks/L1/` (`README.md`, `manifest.example.json`);
   `tasks/README.md` defines the generated-instance model `(level, module, seed, variant)`.
   Seed-paper resolution audit (host-side, not in repo):

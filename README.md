@@ -61,6 +61,19 @@ that a far-field objective can collect; the paper reconstructs static and dynami
 with two learned models. For our purposes the physics matters only in that it yields a
 task chain with real artifacts and checkable numbers.
 
+## Part 1 — Capability audit (draft, unfrozen)
+
+Before the reproduction ladder, the benchmark opens with a **capability audit**: the
+agent reads the seed paper, states its conclusions and identifies the claims that merit
+falsification or hold only under special conditions (Q1–Q2, answered without tools and
+submitted first), then implements executable falsification probes. The first five probes
+are **F1** grating frequency support, **F2** far-field distinguishability, **F3** deep
+learning: measurement or prior, **F4** mechanism attribution and ablation, and **F5**
+operating boundary. Each probe must deliver re-runnable code, a numeric verdict with a
+pre-registered criterion, and a negative control. This part is explicitly unfrozen and
+is only the first part of the benchmark; the L0–L6 ladder below is the rest. Draft
+specification and example manifest: [`tasks/capability-audit/`](tasks/capability-audit/README.md).
+
 ## The ladder
 
 ```text
@@ -186,6 +199,7 @@ AbbeLadder/
   max agreement and ≤ 0.69° phase, ~34× faster on the GPU — see
   `checks/crosscheck_3d/`.
 - **Tasks:** L1 module specifications and the example manifest are in `tasks/L1/`;
+  Part 1 (capability audit, draft/unfrozen) is in `tasks/capability-audit/`;
   `harness/measure_resolution.py` is the first host-side scoring module (protocols P1–P3).
   The task generator and `sim/` (forward model) are in preparation; the level
   definitions and grading contract above are the spec they will implement.

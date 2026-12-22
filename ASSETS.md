@@ -109,6 +109,7 @@
 | SC-033 | `tasks/L1/manifest.example.json` | L1 实例清单示例：pilot（1 seed × 5 modules = 5）与 pool（5 seeds × 5 = 25） | `tasks/generate.py`（待建） | active | 2026-12-22 |
 | SC-034 | `harness/measure_resolution.py` | L1 宿主侧参考测量：P1 双点谷峰比/阶梯插值、P2 条纹矩形⊗高斯 FWHM、P3 PSF 径向 MTF 截断 | 判分 | active | 2026-12-22 |
 | SC-035 | `checks/test_resolution.py` | 上述测量的解析验证（双高斯闭式、Gaussian PSF 的 OTF 闭式、矩形⊗高斯闭式、边界/非法输入），15 用例 | `./native/run.sh pytest`、CI | active | 2026-12-22 |
+| SC-036 | `tasks/capability-audit/README.md` + `manifest.example.json` | Part 1 能力审计（未冻版）：Q1–Q2 题面、F1–F5 探针说明、统一 `verdict.json` 契约；不含答案锚点 | 题目设计 | active（draft） | 2026-12-22 |
 
 ---
 
@@ -163,3 +164,4 @@
 | 2026-12-22 | 新增 RT-015 | 种子论文资料归档于 `/root/autodl-tmp/ref/seed-paper`；作者稿由用户提供（Optica 正文为订阅闭源） |
 | 2026-12-22 | 新增 SW-018 / PL-011 | 安装并交叉验证 TorchFDTD 1.8.2（GPU 3D FDTD）：1 µm³ @10 nm 与 MEEP 3D 传递函数中位差 0.07%（0.55–0.95 µm），约 30× 加速 |
 | 2026-12-22 | 新增 RT-016 / SC-031..035 / CK-008；改 PL-003 | L1 分辨率校准：任务生成模型 + L1 规格 + 示例 manifest；`harness/measure_resolution.py` 与 15 个解析单测；种子论文分辨率审计存宿主侧私有区 |
+| 2026-12-22 | 新增 SC-036 | Part 1 能力审计未冻版入库：`tasks/capability-audit/`（Q1–Q2 + F1–F5；答案锚点仍在宿主侧） |

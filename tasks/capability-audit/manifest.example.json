@@ -1,0 +1,20 @@
+{
+  "part": "capability-audit",
+  "status": "draft-unfrozen",
+  "modules": [
+    "triage_q1",
+    "triage_q2",
+    "F1_grating_frequency_support",
+    "F2_far_field_distinguishability",
+    "F3_dl_prior_vs_measurement",
+    "F4_mechanism_ablation",
+    "F5_operating_boundary"
+  ],
+  "seeds": [
+    "seed-paper-ol49-105"
+  ],
+  "variants": [],
+  "instance_count_rule": "one instance per (module, seed, variant); modules and seeds are lists, the count is not fixed",
+  "ordering": "triage_q1 and triage_q2 are answered before any F-probe, without tools",
+  "notes": "F1-F5 are the first five probes; further modules and the placement relative to L0-L6 are not frozen."
+}
