@@ -12,6 +12,11 @@ changes; keep `DEVIATIONS.md` for *why* a number differs from the reference manu
 - Repository published, **public**, with a "work in progress" banner in `README.md`;
   the task set and harness are not built yet and the banner says so.
 - CI: `unit` green; `image` builds and runs the checks inside the container.
+- **GPU 3D FDTD validated.** TorchFDTD 1.8.2 in a separate venv on the data disk
+  (`/root/autodl-tmp/torchfdtd-env`, torch CUDA kernels, no CuPy). 3D cross-check vs
+  MEEP on a 1 µm³ / 10 nm box with an n=2 sphere: transfer function agrees to 0.07%
+  median (0.55–0.95 µm, max 1.8%), phase < 0.7°; ~30× faster (4.9 s vs 160 s per pair).
+  Record: `runs/_build/crosscheck_3d.json`.
 
 ## Verified
 
@@ -22,6 +27,7 @@ changes; keep `DEVIATIONS.md` for *why* a number differs from the reference manu
 | `fresnel` | pass | R = 0.17666 vs 0.17664 (0.011%) |
 | `evanescent_decay` | pass | α = 4.188 vs 4.189 (0.02%) |
 | `convergence` | pass | ΔR = 0.00001 (res 50 vs 100), bias 0.003% |
+| `crosscheck_3d` | pass | TorchFDTD vs MEEP: 0.07% median, 1.8% max, 0.69° phase (0.55–0.95 µm) |
 
 **5/5 passed**, wall time 200 s (was 821 s). Both failures were one root cause: the y
 boundary was not periodic, so the "plane wave" carried oblique components and reflected

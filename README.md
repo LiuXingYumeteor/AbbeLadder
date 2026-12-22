@@ -102,6 +102,17 @@ tolerated — the defects, the numbers, and the rejected fixes are in
 [`DEVIATIONS.md`](DEVIATIONS.md). Under this rule the environment is **not yet scoring**,
 which is the correct state for it to be in.
 
+### Cross-solver validation
+
+Before the oracle is built on one solver, the 3D forward model is checked against a
+second independent code. On a 1 µm³ / 10 nm box containing an n = 2.0 sphere, MEEP 1.36
+(CPU) and TorchFDTD 1.8 (GPU) agree on the transfer function to **0.07 % median**
+(1.8 % max) with a phase difference **≤ 0.69°** across 0.55–0.95 µm; the GPU run is
+about **34× faster**. The scene, both timing rules and the reproduction commands are in
+[`checks/crosscheck_3d/`](checks/crosscheck_3d/README.md).
+
+![MEEP vs TorchFDTD 3D cross-solver validation](checks/crosscheck_3d/figures/transfer_function.png)
+
 ## Grading
 
 - **Inheritance.** Each level runs against the artifacts of the level below; the agent
